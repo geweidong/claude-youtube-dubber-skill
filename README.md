@@ -5,7 +5,7 @@
 目标：让用户在本地安装后，通过 Claude 输入类似下面的命令，直接产出中文配音视频：
 
 ```text
-/youtube https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音
+/claude-youtube-dubber-skill https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音
 ```
 
 ## 特性
@@ -17,75 +17,40 @@
 - 支持 `--task-id` 复用任务目录
 - TTS 缓存会按音色自动失效，避免复用错音色
 
-## 工作方式
-
-1. Claude skill 识别 `/youtube <url> <音色别名>`
-2. 执行本地命令：
-
-```bash
-$HOME/.claude/skills/claude-youtube-dubber-skill/.venv/bin/python -m claude_youtube_dubber.cli --command "/youtube https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音"
-```
-
-3. Python CLI 在本地完成完整视频配音流程
-4. 最终视频输出到 `output/`
-
 ## 安装
 
-### 1. 系统依赖
-
-macOS:
-
-```bash
-brew install ffmpeg yt-dlp
-```
-
-Linux:
-
-- 安装 `ffmpeg`
-- 安装 `yt-dlp`
-
-### 2. Python 依赖
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 3. 环境变量
-
-```bash
-cp .env.example .env
-```
-
-然后填写：
-
-- `ARK_API_KEY`
-- `ASR_APP_KEY`
-- `ASR_ACCESS_KEY`
-- 如果音频较大并且 ASR 需要走 URL 上传，还需要：
-  - `TOS_ACCESS_KEY`
-  - `TOS_SECRET_KEY`
-  - `TOS_BUCKET`
-
-### 4. 安装 skill 到本机 Claude
+### 一键安装
 
 ```bash
 bash install.sh
 ```
 
-这会把当前仓库软链接到：
+### 配置环境变量
 
-```text
-~/.claude/skills/claude-youtube-dubber-skill
+```bash
+cp .env.example .env
 ```
+
+然后填写 `.env` 文件：
+
+- `ARK_API_KEY` - 火山引擎 TTS API Key
+- `ASR_APP_KEY` - 火山引擎 ASR App Key
+- `ASR_ACCESS_KEY` - 火山引擎 ASR Access Key
+- 如果音频较大需要 URL 上传：
+  - `TOS_ACCESS_KEY` - TOS Access Key
+  - `TOS_SECRET_KEY` - TOS Secret Key
+  - `TOS_BUCKET` - TOS Bucket
+
+### 可选配置
+
+- 将有效的 YouTube cookies 放置在 `cookies.txt` 以应对风控限制
 
 ## 使用
 
 ### Claude 命令
 
 ```text
-/youtube https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音
+/claude-youtube-dubber-skill https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音
 ```
 
 ### 直接命令行
@@ -102,6 +67,30 @@ bash install.sh
 .venv/bin/python -m claude_youtube_dubber.cli --list-voices
 ```
 
+## 执行流程
+
+完整配音流程按以下步骤执行：
+
+1. **下载视频**：使用 yt-dlp 下载 YouTube 视频（支持从任务目录复用已有视频）
+2. **提取音频**：从视频中提取音轨
+3. **语音识别**：使用 ASR 服务识别原声内容并分段（支持缓存）
+4. **翻译**：将识别内容翻译为中文（支持断点续传）
+5. **语音合成**：使用 TTS 服务生成中文配音（按音色自动失效缓存）
+6. **混音与字幕**：将配音与原视频混音，生成中文字幕
+7. **输出结果**：生成最终配音视频到 `output/` 目录
+
+## 工作方式
+
+1. Claude skill 识别 `/claude-youtube-dubber-skill <url> <音色别名>`
+2. 执行本地命令：
+
+```bash
+$HOME/.claude/skills/claude-youtube-dubber-skill/.venv/bin/python -m claude_youtube_dubber.cli --command "/claude-youtube-dubber-skill https://www.youtube.com/watch?v=nxwkn9Dt9-I 东北口音"
+```
+
+3. Python CLI 在本地完成完整视频配音流程
+4. 最终视频输出到 `output/`
+
 ## 当前支持的常用音色别名
 
 - 女声 -> BV001_streaming
@@ -115,8 +104,8 @@ bash install.sh
 - 灿灿 -> BV700_streaming
 - 擎苍 -> BV701_streaming
 - 儒雅青年 -> BV102_streaming
-- 甜宠少御 -> BV113_streaming
-- 古风少御 -> BV115_streaming
+- 甜宠少（御）-> BV113_streaming
+- 古风少（御）-> BV115_streaming
 - 通用赘婿 -> BV119_streaming
 - 东北口音 -> BV021_streaming
 - 重庆口音 -> BV019_streaming
@@ -130,8 +119,7 @@ bash install.sh
 
 - 该工具优先在本地使用 `yt-dlp` 下载 YouTube
 - 若本机被 YouTube 风控，需要在仓库根目录放置 `cookies.txt`
-- 文件路径固定为：
-  - `./cookies.txt`
+- 文件路径固定为：`./cookies.txt`
 - 本地浏览器环境通常比云服务器稳定，但仍不能保证 100% 成功
 
 ## 输出目录
