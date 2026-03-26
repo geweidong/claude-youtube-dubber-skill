@@ -1,0 +1,10 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+.env
+temp/
+output/
+*.mp3
+*.wav
+.DS_Store
